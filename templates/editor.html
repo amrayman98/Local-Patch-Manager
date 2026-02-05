@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="javascript:history.back()">Back to Patch</a> &gt; Edit File
+</div>
+
+<div class="card">
+    <h2>Editing: {{ filename }}</h2>
+    <p class="text-secondary">{{ path }}</p>
+
+    <form action="/files/save" method="POST">
+        <input type="hidden" name="path" value="{{ path }}">
+        <div class="mb-3">
+            <textarea name="content"
+                style="width: 100%; height: 600px; font-family: monospace; padding: 10px;">{{ content }}</textarea>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button type="submit" class="btn btn-green">💾 Save Changes</button>
+            <button type="button" class="btn btn-secondary" onclick="history.back()">Cancel</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

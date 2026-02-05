@@ -1,0 +1,415 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="breadcrumb"
+    style="margin-bottom: 25px; display: flex; align-items: center; color: var(--text-muted); font-size: 14px;">
+    <a href="/" style="color: var(--text-muted); text-decoration: none; display: flex; align-items: center;">
+        <span style="margin-right: 5px;">🏠</span> Dashboard
+    </a>
+    <span style="margin: 0 10px; color: #ccc;">/</span>
+    <span
+        style="color: var(--primary-green); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 500px;"
+        title="{{ patch.name }}">
+        {{ patch.name }}
+    </span>
+</div>
+
+<div style="display: grid; grid-template-columns: 350px 1fr; gap: 25px; align-items: stretch;">
+
+    <!-- Left: Patch Meta and Status -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="card" style="border-top: 4px solid var(--primary-green);">
+            <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 15px; margin-bottom: 20px;">
+                <h1 style="color: var(--primary-green); font-size: 18px; margin: 0; word-break: break-all;">{{
+                    patch.name }}</h1>
+            </div>
+
+            <p class="lead" style="color: var(--text-color); margin-bottom: 20px;">{{ patch.description }}</p>
+
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; background: #f9f9f9; padding: 10px; border-radius: 6px; margin-bottom: 20px;">
+                <strong>Status:</strong>
+                <span class="badge {% if patch.status == 'DEPLOYED' %}bg-success{% else %}bg-secondary{% endif %}"
+                    style="font-size: 14px;">
+                    {{ patch.status }}
+                </span>
+            </div>
+
+            <!-- Blocked Alert Removed (Relaxed Logic) -->
+            <!--
+            {% if is_blocked %}
+            <div class="alert alert-warning" style="font-size: 14px;">
+                <strong>Blocked!</strong> This patch cannot be deployed/generated until the following older patches are
+                deployed:
+                <ul style="margin: 5px 0 0 20px; padding: 0;">
+                    {% for p in blocking_patches %}
+                    <li><strong>{{ p.name }}</strong> (ID: {{ p.id }})</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            -->
+
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+
+                <!-- Deploy button removed (Merged into Generate) -->
+                <!--
+                {% if patch.status != 'DEPLOYED' %}
+                <form action="/patches/{{ patch.id }}/deploy" method="post" style="margin: 0;">
+                    <button type="submit" class="btn btn-green" style="width: 100%; justify-content: center;">✅ Mark as
+                        Deployed</button>
+                </form>
+                {% endif %}
+                -->
+
+                <form action="/patches/{{ patch.id }}/generate" method="POST" style="margin: 0;">
+                    {% if patch.files %}
+                    <button type="submit" class="btn btn-green"
+                        style="width: 100%; justify-content: center; background-color: var(--primary-gold);">⬇️ Generate
+                        & Deploy
+                        Package</button>
+                    {% else %}
+                    <button type="button" class="btn"
+                        style="width: 100%; justify-content: center; background-color: #ccc; cursor: not-allowed;"
+                        title="Add files first" disabled>⬇️ Generate & Deploy Package</button>
+                    {% endif %}
+                </form>
+
+                <div class="flex-row"
+                    style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color); justify-content: space-between;">
+                    <a href="/" class="btn btn-secondary btn-sm" style="color: white; justify-content: center;">&larr;
+                        Back</a>
+                    <form action="/patches/{{ patch.id }}/delete" method="POST"
+                        onsubmit="return confirm('Are you sure you want to delete this patch?');" style="margin:0;">
+                        <button type="submit" class="btn btn-red btn-sm">Delete Patch</button>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div style="display: flex; gap: 20px; flex-wrap: wrap;"> <!-- align-items: stretch is default -->
+
+            <!-- Add File System Logic -->
+            <div class="card" style="flex: 1;">
+                <h3>Add File to Patch</h3>
+                <p style="color: #666; font-size: 0.9em;">Browse the repository to select files.</p>
+                <button type="button" class="btn btn-green" onclick="openFileBrowser()">📂 Browse Repository</button>
+            </div>
+
+            <!-- File Browser Modal -->
+            <div id="fileBrowserModal"
+                style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+                <div
+                    style="background: white; width: 600px; max-height: 80%; display: flex; flex-direction: column; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);">
+
+                    <!-- Modal Header -->
+                    <div
+                        style="padding: 15px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-weight: bold; font-size: 16px;">Select File</span>
+                        <button onclick="closeFileBrowser()"
+                            style="background: none; border: none; font-size: 20px; cursor: pointer;">&times;</button>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <div style="padding: 10px 15px; background: white; border-bottom: 1px solid #eee;">
+                        <input type="text" id="globalFileSearch" onkeyup="handleGlobalSearch()"
+                            placeholder="🔍 Search all files in repo..."
+                            style="width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+
+                    <!-- Breadcrumbs -->
+                    <div style="padding: 10px 15px; background: #f9f9f9; border-bottom: 1px solid #eee; font-family: monospace;"
+                        id="browserBreadcrumbs">
+                        <!-- Populated by JS -->
+                    </div>
+
+                    <!-- File List -->
+                    <div style="flex: 1; overflow-y: auto; padding: 0;">
+                        <ul id="browserList" style="list-style: none; margin: 0; padding: 0;">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </div>
+
+                </div>
+            </div>
+
+            <script>
+                let currentPath = "";
+                let searchMode = false;
+
+                function openFileBrowser() {
+                    document.getElementById('fileBrowserModal').style.display = 'flex';
+                    // Reset
+                    document.getElementById('globalFileSearch').value = "";
+                    searchMode = false;
+                    loadPath("");
+                }
+
+                function closeFileBrowser() {
+                    document.getElementById('fileBrowserModal').style.display = 'none';
+                }
+
+                let searchTimeout = null;
+                function handleGlobalSearch() {
+                    const query = document.getElementById('globalFileSearch').value;
+
+                    if (searchTimeout) clearTimeout(searchTimeout);
+
+                    if (query.length < 2) {
+                        if (searchMode) {
+                            searchMode = false;
+                            loadPath(currentPath);
+                        }
+                        return;
+                    }
+
+                    searchTimeout = setTimeout(() => {
+                        searchMode = true;
+                        performSearch(query);
+                    }, 300); // Debounce
+                }
+
+                async function performSearch(query) {
+                    const listEl = document.getElementById('browserList');
+                    const bc = document.getElementById('browserBreadcrumbs');
+
+                    bc.innerHTML = `<span style="color: #666;">Searching for "${query}"...</span>`;
+                    listEl.innerHTML = '<li style="padding: 15px; text-align: center; color: #666;">Searching...</li>';
+
+                    try {
+                        const res = await fetch(`/files/search?query=${encodeURIComponent(query)}`);
+                        if (!res.ok) throw new Error("Search failed");
+                        const files = await res.json();
+                        renderSearchResults(files);
+                    } catch (e) {
+                        listEl.innerHTML = `<li style="padding: 15px; text-align: center; color: red;">Error: ${e.message}</li>`;
+                    }
+                }
+
+                function renderSearchResults(files) {
+                    const listEl = document.getElementById('browserList');
+                    listEl.innerHTML = '';
+
+                    if (files.length === 0) {
+                        listEl.innerHTML = '<li style="padding: 15px; text-align: center; color: #999;">No matching files found.</li>';
+                        return;
+                    }
+
+                    files.forEach(f => {
+                        const li = document.createElement('li');
+                        li.style.cssText = "padding: 10px 15px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;";
+
+                        // Highlight match? maybe later.
+                        const fName = f.name || f.path.split('/').pop();
+                        const fPath = f.path;
+                        const conflict = f.conflict; // string "Patch Name (#ID)" or null
+
+                        if (conflict) {
+                            li.innerHTML = `
+                                <div style="display:flex; flex-direction:column; color: #999;">
+                                    <span style="font-weight:500;">📄 ${fName}</span>
+                                    <span style="font-size: 0.8em;">${fPath}</span>
+                                    <span style="font-size: 0.8em; color: red;">In use by ${conflict}</span>
+                                </div>
+                                <button class="btn btn-sm" disabled style="background: #e0e0e0; color: #999; cursor: not-allowed;">Add</button>
+                            `;
+                            li.style.background = "#fafafa";
+                        } else {
+                            li.innerHTML = `
+                                <div style="display:flex; flex-direction:column;">
+                                    <span style="font-weight:500;">📄 ${fName}</span>
+                                    <span style="font-size: 0.8em; color: #888;">${fPath}</span>
+                                </div>
+                                <button class="btn btn-sm btn-green" onclick="addFile('${fPath}')">Add</button>
+                            `;
+                            li.onmouseover = () => li.style.background = "#f5f5f5";
+                            li.onmouseout = () => li.style.background = "transparent";
+                        }
+                        li.onmouseover = () => li.style.background = "#f5f5f5";
+                        li.onmouseout = () => li.style.background = "transparent";
+                        listEl.appendChild(li);
+                    });
+                }
+
+                async function loadPath(path) {
+                    currentPath = path;
+                    searchMode = false;
+                    updateBreadcrumbs(path);
+
+                    const listEl = document.getElementById('browserList');
+                    listEl.innerHTML = '<li style="padding: 15px; text-align: center; color: #666;">Loading...</li>';
+
+                    try {
+                        const res = await fetch(`/files/browse?path=${encodeURIComponent(path)}`);
+                        if (!res.ok) throw new Error("Failed to load");
+                        const data = await res.json();
+                        renderList(data);
+                    } catch (e) {
+                        listEl.innerHTML = `<li style="padding: 15px; text-align: center; color: red;">Error: ${e.message}</li>`;
+                    }
+                }
+
+                function updateBreadcrumbs(path) {
+                    const bc = document.getElementById('browserBreadcrumbs');
+                    if (!path) {
+                        bc.innerHTML = '<span style="font-weight: bold;">Root</span>';
+                        return;
+                    }
+
+                    const parts = path.split('/');
+                    let html = '<span style="cursor: pointer; color: var(--primary-green);" onclick="loadPath(\'\')">Root</span>';
+                    let accum = "";
+
+                    parts.forEach((p, idx) => {
+                        accum += (accum ? '/' : '') + p;
+                        if (idx === parts.length - 1) {
+                            html += ` / <span style="font-weight: bold;">${p}</span>`;
+                        } else {
+                            // capture current accum value for closure scope? No, string interpolation works immediately.
+                            html += ` / <span style="cursor: pointer; color: var(--primary-green);" onclick="loadPath('${accum}')">${p}</span>`;
+                        }
+                    });
+                    bc.innerHTML = html;
+                }
+
+                function renderList(data) {
+                    const listEl = document.getElementById('browserList');
+                    listEl.innerHTML = '';
+
+                    // Up button if not root
+                    if (currentPath) {
+                        const parent = currentPath.split('/').slice(0, -1).join('/');
+                        const li = document.createElement('li');
+                        li.style.cssText = "padding: 10px 15px; border-bottom: 1px solid #eee; cursor: pointer; background: #fff3e0;";
+                        li.textContent = "📁 .. (Go Up)";
+                        li.onclick = () => loadPath(parent);
+                        listEl.appendChild(li);
+                    }
+
+                    // Directories
+                    data.directories.forEach(d => {
+                        const li = document.createElement('li');
+                        li.style.cssText = "padding: 10px 15px; border-bottom: 1px solid #eee; cursor: pointer; display: flex; align-items: center;";
+                        li.innerHTML = `<span style="margin-right: 10px;">📁</span> ${d}`;
+                        const nextPath = currentPath ? `${currentPath}/${d}` : d;
+                        li.onclick = () => loadPath(nextPath);
+                        li.onmouseover = () => li.style.background = "#f5f5f5";
+                        li.onmouseout = () => li.style.background = "transparent";
+                        listEl.appendChild(li);
+                    });
+
+
+                    // Files
+                    data.files.forEach(f => {
+                        const li = document.createElement('li');
+                        li.style.cssText = "padding: 10px 15px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;";
+
+                        const fName = f.name; // Now an object
+                        const fPath = f.path; // relative path
+                        const conflict = f.conflict;
+
+                        if (conflict) {
+                            li.innerHTML = `
+                                <div style="color: #999;"><span style="margin-right: 10px;">📄</span> ${fName} <small style="color:red; margin-left:10px;">(In use by ${conflict})</small></div>
+                                <button class="btn btn-sm" disabled style="background: #e0e0e0; color: #999; cursor: not-allowed;">Add</button>
+                            `;
+                            li.style.background = "#fafafa";
+                        } else {
+                            const addPath = fPath; // simplified
+                            li.innerHTML = `
+                                <div><span style="margin-right: 10px;">📄</span> ${fName}</div>
+                                <button class="btn btn-sm btn-green" onclick="addFile('${addPath}')">Add</button>
+                            `;
+                            li.onmouseover = () => li.style.background = "#f5f5f5";
+                            li.onmouseout = () => li.style.background = "transparent";
+                        }
+                        listEl.appendChild(li);
+                    });
+
+                    if (data.directories.length === 0 && data.files.length === 0) {
+                        listEl.innerHTML = '<li style="padding: 15px; text-align: center; color: #999;">Empty Directory</li>';
+                    }
+                }
+
+                async function addFile(filePath) {
+                    if (!confirm(`Add ${filePath} to patch?`)) return;
+
+                    // Create invisible form to submit
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = `/patches/{{ patch.id }}/add_file`;
+
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'file_path';
+                    input.value = filePath;
+
+                    form.appendChild(input);
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            </script>
+
+
+        </div>
+    </div>
+</div>
+
+</div>
+</div>
+
+<div class="card">
+    <h3>Files in Package (Order Matters)</h3>
+    {% if patch.files %}
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 50px;">Order</th>
+                <th>File Path</th>
+                <th style="width: 150px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for file in patch.files %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ file.file_path }}</td>
+                <td>
+                    <div style="display: flex; gap: 5px;">
+                        {% if not loop.first %}
+                        <form action="/patches/{{ patch.id }}/reorder" method="POST" style="display:inline;">
+                            <input type="hidden" name="file_id" value="{{ file.id }}">
+                            <input type="hidden" name="direction" value="up">
+                            <button type="submit" class="btn btn-sm">⬆️</button>
+                        </form>
+                        {% endif %}
+
+
+                        {% if not loop.last %}
+                        <form action="/patches/{{ patch.id }}/reorder" method="POST" style="display:inline;">
+                            <input type="hidden" name="file_id" value="{{ file.id }}">
+                            <input type="hidden" name="direction" value="down">
+                            <button type="submit" class="btn btn-sm">⬇️</button>
+                        </form>
+                        {% endif %}
+
+                        <form action="/patches/{{ patch.id }}/remove_file" method="POST"
+                            style="display:inline; margin-left: 10px;">
+                            <input type="hidden" name="file_id" value="{{ file.id }}">
+                            <button type="submit" class="btn btn-sm btn-red"
+                                onclick="return confirm('Remove file from patch?')">X</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No files added to this patch yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

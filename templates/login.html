@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="display: flex; justify-content: center; align-items: center; min-height: 80vh;">
+    <div class="card"
+        style="width: 400px; padding: 40px; text-align: center; border-top: 5px solid var(--primary-gold);">
+        <h1 style="color: var(--primary-green); margin-bottom: 5px; font-size: 28px;">Afreximbank</h1>
+        <h2 style="color: var(--text-muted); font-size: 18px; font-weight: 400; margin-bottom: 30px;">Patch Packaging
+            Portal</h2>
+
+        {% if error %}
+        <div class="alert" style="background: #ffebee; border-left-color: #d32f2f; color: #c62828; text-align: left;">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form action="/login" method="post" style="text-align: left;">
+            <div style="margin-bottom: 20px;">
+                <label for="username"
+                    style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color);">Username</label>
+                <input type="text" id="username" name="username" style="padding: 12px;" required autofocus
+                    placeholder="Enter your username">
+            </div>
+
+            <div style="margin-bottom: 30px;">
+                <label for="password"
+                    style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color);">Password</label>
+                <input type="password" id="password" name="password" style="padding: 12px;" required
+                    placeholder="••••••••">
+            </div>
+
+            <button type="submit" class="btn btn-green" style="width: 100%; padding: 12px; font-size: 16px;">LOG
+                IN</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

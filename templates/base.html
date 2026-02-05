@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patch Packager</title>
+    <style>
+        :root {
+            --primary-green: #006B3F;
+            --primary-gold: #C5911E;
+            --bg-color: #F4F7F6;
+            --surface-color: #FFFFFF;
+            --text-color: #333333;
+            --text-muted: #666666;
+            --border-color: #E0E0E0;
+            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--surface-color);
+            border-bottom: 3px solid var(--primary-gold);
+            padding: 15px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        header h1 {
+            color: var(--primary-green);
+            font-size: 24px;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+            flex: 1;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        a {
+            color: var(--primary-green);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        a:hover {
+            text-decoration: underline;
+            color: var(--primary-gold);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 20px;
+            background: var(--primary-green);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            transition: background 0.2s, transform 0.1s;
+            font-weight: 600;
+        }
+
+        .btn:hover {
+            background: #005230;
+            text-decoration: none;
+            color: white;
+        }
+
+        .btn-green {
+            background: var(--primary-green);
+        }
+
+        .btn-green:hover {
+            background: #005230;
+        }
+
+        .btn-red {
+            background: #e74c3c;
+        }
+
+        .btn-red:hover {
+            background: #c0392b;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        .card {
+            background: var(--surface-color);
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+            margin-bottom: 25px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 15px;
+        }
+
+        th {
+            background-color: var(--primary-green);
+            color: white;
+            text-align: left;
+            padding: 12px 15px;
+            font-weight: 600;
+        }
+
+        th:first-child {
+            border-top-left-radius: 8px;
+        }
+
+        th:last-child {
+            border-top-right-radius: 8px;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-color);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background-color: #f9f9f9;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        select,
+        textarea {
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            width: 100%;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--primary-green);
+            box-shadow: 0 0 0 3px rgba(0, 107, 63, 0.1);
+        }
+
+        .flex-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .alert {
+            padding: 15px;
+            background: #FFF8E1;
+            /* Light Gold */
+            border-left: 5px solid var(--primary-gold);
+            color: #5D4037;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            display: inline-block;
+        }
+
+        .bg-success {
+            background-color: #e8f5e9;
+            color: var(--primary-green);
+        }
+
+        .bg-secondary {
+            background-color: #e0e0e0;
+            color: #666;
+        }
+
+        button:disabled,
+        .btn:disabled,
+        .btn[disabled] {
+            background-color: #e0e0e0 !important;
+            color: #999 !important;
+            cursor: not-allowed !important;
+            transform: none;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div>
+            <h1>📦 Local Patch Packager</h1>
+        </div>
+        <div>
+            {% if request.url.path != '/login' %}
+            <button id="syncBtn" class="btn btn-green" onclick="triggerSync()">🔄 Sync Repo</button>
+            <a href="/" class="btn">🏠 Dashboard</a>
+            <a href="/logout" class="btn btn-red">🚪 Logout</a>
+            {% endif %}
+        </div>
+        <script>
+            async function triggerSync() {
+                const btn = document.getElementById('syncBtn');
+                btn.disabled = true;
+                btn.innerText = 'Syncing...';
+                try {
+                    const res = await fetch('/sync', { method: 'POST' });
+                    const data = await res.json();
+                    if (res.ok) {
+                        alert('Sync Successful: ' + data.message);
+                    } else {
+                        alert('Sync Failed: ' + (data.detail || 'Unknown error'));
+                    }
+                } catch (e) {
+                    alert('Sync Error: ' + e);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerText = '🔄 Sync Repo';
+                }
+            }
+        </script>
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer style="margin-top: 40px; text-align: center; color: #888; font-size: 0.8em;">
+        Patch Packager MVP - Local file mode
+    </footer>
+</body>
+
+</html>
